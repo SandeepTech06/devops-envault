@@ -1,3 +1,4 @@
+
 import { randomBytes, createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { compare } from "bcrypt";
@@ -7,7 +8,12 @@ export async function POST(request) {
         const body = await request.json();
         const { username, password } = body;
 
-        if (!username || !password) {
+        if (
+            typeof username !== "string" ||
+            typeof password !== "string" ||
+            !username.trim() ||
+            !password
+        ) {
             return Response.json(
                 { message: "Username and password are required" },
                 { status: 400 }
@@ -15,7 +21,9 @@ export async function POST(request) {
         }
 
         const existingUser = await prisma.user.findUnique({
-            where: { username }
+            where: {
+                username: username.trim()
+            }
         });
 
         if (!existingUser) {
@@ -37,42 +45,68 @@ export async function POST(request) {
             );
         }
 
+        // Generate secure session token
         const rawToken = randomBytes(32).toString("hex");
 
         const tokenHash = createHash("sha256")
             .update(rawToken)
             .digest("hex");
 
+        // Create database session
+        const expiresAt = new Date(
+            Date.now() + 60 * 60 * 1000
+        );
+
         await prisma.session.create({
             data: {
                 userId: existingUser.id,
                 tokenHash,
-                expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-            },
+                expiresAt
+            }
         });
 
+        // Configure cookie
+        const cookieOptions = [
+            `session_id=${rawToken}`,
+            "HttpOnly",
+            "SameSite=Lax",
+            "Path=/",
+            "Max-Age=3600"
+        ];
+
+        // Enable Secure only when using HTTPS
         const forwardedProto = request.headers
             .get("x-forwarded-proto")
             ?.split(",")[0]
             .trim();
+
         const isHttps =
-            forwardedProto === "https" || new URL(request.url).protocol === "https:";
-        const secureCookie = isHttps ? "; Secure" : "";
+            forwardedProto === "https" ||
+            new URL(request.url).protocol === "https:";
+
+        if (isHttps) {
+            cookieOptions.push("Secure");
+        }
 
         return Response.json(
-            { message: "Login successful" },
+            {
+                message: "Login successful"
+            },
             {
                 status: 200,
                 headers: {
-                    "Set-Cookie": `session_id=${rawToken}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600${secureCookie}`
+                    "Set-Cookie": cookieOptions.join("; ")
                 }
             }
         );
+
     } catch (error) {
-        console.error("POST /api/auth/login failed:", error);
+        console.error("Login API error:", error.message);
 
         return Response.json(
-            { message: "Login is unavailable. Check the server database connection and migrations." },
+            {
+                message: "Login failed. Please try again."
+            },
             { status: 500 }
         );
     }
