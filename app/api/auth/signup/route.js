@@ -4,7 +4,6 @@ import { hash } from "bcrypt";
 export async function POST(request) {
 	try {
 		const body = await request.json();
-		console.log(body);
 		const { username, password } = body;
 
 		if (!username || !password) {

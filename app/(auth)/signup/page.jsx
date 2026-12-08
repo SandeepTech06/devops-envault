@@ -39,8 +39,8 @@ export default function SignUpPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to create account.");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || `Failed to create account (${response.status}).`);
       }
       router.push("/login");
     } catch (err) {

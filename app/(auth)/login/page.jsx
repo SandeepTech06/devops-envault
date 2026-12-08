@@ -28,8 +28,8 @@ export default function LoginPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to log in.");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || `Failed to log in (${response.status}).`);
       }
 
       router.push("/");
