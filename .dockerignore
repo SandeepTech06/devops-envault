@@ -5,6 +5,7 @@ node_modules
 .env*
 *.pem
 infra
+ansible
 *.tfstate
 *.tfstate.*
 npm-debug.log*
