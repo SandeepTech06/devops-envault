@@ -222,6 +222,17 @@ Open the application at:
 ```text
 http://localhost:3000
 ```
+
+### Run with Docker
+
+Build and start the application image:
+
+```bash
+docker build -t sandeep605/devops-envault:latest .
+docker run --rm -p 3000:3000 --env-file .env sandeep605/devops-envault:latest
+```
+
+The `.env` file must contain the database connection and application secrets described above. Keep it local and do not add it to the image or Git.
 ---
 
 ## Project Philosophy

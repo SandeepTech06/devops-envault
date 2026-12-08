@@ -1,0 +1,10 @@
+.git
+.github
+.next
+node_modules
+.env*
+*.pem
+infra
+*.tfstate
+*.tfstate.*
+npm-debug.log*
