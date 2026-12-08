@@ -1,0 +1,43 @@
+---
+- name: Deploy Envault Application
+  hosts: envault_servers
+  become: true
+
+  tasks:
+    - name: Ensure Docker is running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Pull latest Envault image
+      community.docker.docker_image:
+        name: sandeep605/devops-envault
+        tag: latest
+        source: pull
+
+    - name: Stop existing Envault container
+      ansible.builtin.command:
+        cmd: docker rm -f envault
+      failed_when: false
+      changed_when: false
+
+    - name: Run Envault container
+      ansible.builtin.command:
+        cmd: >-
+          docker run -d
+          --name envault
+          --restart unless-stopped
+          --env-file /opt/envault/.env
+          -p 3000:3000
+          sandeep605/devops-envault:latest
+
+    - name: Verify container is running
+      ansible.builtin.command:
+        cmd: docker ps --filter name=envault
+      register: container_status
+      changed_when: false
+
+    - name: Show deployment status
+      ansible.builtin.debug:
+        var: container_status.stdout
