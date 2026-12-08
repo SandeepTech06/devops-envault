@@ -1,29 +1,50 @@
-# EC2 infrastructure
+# EnVault AWS infrastructure
 
-This Terraform config creates a VPC, public subnet, internet gateway, SSH security group, Ubuntu EC2 instance, and Elastic IP.
+Terraform creates a VPC, public subnet, internet gateway and route, a security group, an Ubuntu EC2 instance, and an Elastic IP. SSH is restricted to your IP. The app port 3000 is open for the Dockerized EnVault app.
 
-## Before you start
+## Requirements
 
-- Configure AWS credentials with the AWS CLI or environment variables.
-- Create an EC2 key pair in the selected AWS region.
-- Use your public IPv4 address with `/32` for `ssh_cidr` (for example, `203.0.113.10/32`).
+- Terraform 1.5 or later.
+- AWS credentials configured locally (AWS CLI profile or environment variables).
+- An existing EC2 key pair in the selected region. Terraform does not create or upload private keys.
 
-## Deploy
+## Enter your settings
 
-From this directory, run:
+Copy the example file to `terraform.tfvars` and replace the key pair name and SSH CIDR with your values:
+
+```powershell
+Copy-Item terraform.tfvars.example terraform.tfvars
+```
+
+`terraform.tfvars` is ignored by Git. Alternatively, skip the file and Terraform will prompt for the required `key_name` and `ssh_cidr` values when you run `terraform plan` or `terraform apply`.
+
+## Create the infrastructure
+
+Run these commands from `infra/`:
 
 ```sh
 terraform init
-terraform plan -var="key_name=YOUR_EC2_KEY_PAIR" -var="ssh_cidr=YOUR_PUBLIC_IP/32"
-terraform apply -var="key_name=YOUR_EC2_KEY_PAIR" -var="ssh_cidr=YOUR_PUBLIC_IP/32"
+terraform fmt -recursive
+terraform validate
+terraform plan
+terraform apply
 ```
 
-Terraform prints the instance ID, Elastic IP, and an SSH command. Replace `<path-to-private-key>` in that command with the path to your private key.
+Review the plan before confirming `apply`. Terraform prints the instance ID, Elastic IP, app URL, and SSH command. The app URL assumes the Docker container is running and listening on port 3000.
 
-To remove the resources when finished:
+## Remove the infrastructure
 
 ```sh
-terraform destroy -var="key_name=YOUR_EC2_KEY_PAIR" -var="ssh_cidr=YOUR_PUBLIC_IP/32"
+terraform destroy
 ```
 
-The AWS region defaults to `us-east-1`; override it with `-var="aws_region=YOUR_REGION"` if needed. The instance type defaults to `t3.micro`.
+## Terraform Docker image
+
+The Terraform files are also packaged separately from the EnVault app image:
+
+```sh
+docker build -t sandeep605/devops-envault:terraform .
+docker push sandeep605/devops-envault:terraform
+```
+
+The image contains the Terraform configuration and CLI. It does not contain AWS credentials, `terraform.tfvars`, or Terraform state. Supply credentials and variable values securely when running Terraform, and keep state in a persistent or remote backend.
